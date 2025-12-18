@@ -91,6 +91,16 @@ class AlienInvasion:
         for bullet in self.bullets.copy():
             if bullet.rect.bottom <= 0:
                 self.bullets.remove(bullet)
+        self._check_bullet_alien_collisions()
+       
+    def _check_bullet_alien_collisions(self):
+        """Checks if bullets hit aliens and deletes them"""
+        collisions = pygame.sprite.groupcollide(self.bullets,self.aliens,True,True)
+        if not self.aliens:
+            #clear the existing bullets and create a new fleet
+            self.bullets.empty()
+            self._create_fleet()
+
 
     def _create_fleet(self):
         """Create the fleet of aliens."""
