@@ -1,8 +1,10 @@
 import sys
+from time import sleep
 
 import pygame
 
 from settings import Settings
+from game_stats import GameStats
 from ship import Ship
 from bullet import Bullet
 from alien import Alien
@@ -24,18 +26,22 @@ class AlienInvasion:
         #For window size specified in settings
         self.screen = pygame.display.set_mode((self.settings.screen_width, self.settings.screen_height))
         pygame.display.set_caption("Alien invasion")
+        self.stats = GameStats(self)
         self.ship = Ship(self)
         self.bullets = pygame.sprite.Group()
         self.aliens = pygame.sprite.Group()
         self._create_fleet()
+        #Flag to start/end the game - Starting game in active state
+        self.game_active =  True
     
     def run_game(self):
         """Start the main loop for the game."""
         while True:
             self._check_events()
-            self.ship.update()
-            self._update_bullets()
-            self._update_aliens()
+            if self.game_active:
+                self.ship.update()
+                self._update_bullets()
+                self._update_aliens()
             self._update_screen()
             self.clock.tick(60)
 
@@ -101,7 +107,6 @@ class AlienInvasion:
             self.bullets.empty()
             self._create_fleet()
 
-
     def _create_fleet(self):
         """Create the fleet of aliens."""
         #create an alien
@@ -129,7 +134,28 @@ class AlienInvasion:
         """Update the alien position in the fleet."""
         self._check_fleet_edges()
         self.aliens.update()
+        #Check for alien-ship collisions
+        if pygame.sprite.spritecollideany(self.ship,self.aliens):
+            self._ship_hit()
+        #check if any alien hits bottom
+        self._check_alien_hits_bottom()
 
+    def _ship_hit(self):
+        """Respond to the ship hit."""
+        if self.stats.ships_remaining > 0:
+            #Decrement the ships remaining count
+            self.stats.ships_remaining -= 1
+            #Delete left over aliens and bullets
+            self.bullets.empty()
+            self.aliens.empty()
+            #create a new fleet and centre the ship
+            self._create_fleet()
+            self.ship.center_ship()
+            #sleep
+            sleep(0.5)
+        else:
+            self.game_active = False
+    
     def _check_fleet_edges(self):
         """check and respond if any alien in the fleet has hit edges."""
         for alien in self.aliens.sprites():
@@ -142,6 +168,14 @@ class AlienInvasion:
         for alien in self.aliens.sprites():
             alien.rect.y += self.settings.fleet_drop_speed
         self.settings.fleet_direction *= -1
+
+    def _check_alien_hits_bottom(self):
+        """Check if any alien reached the bottom"""
+        for alien in self.aliens.sprites():
+            if alien.rect.bottom >= self.settings.screen_height:
+                #Treat this similar to ship being hit
+                self._ship_hit()
+                break
 
 
 if __name__ == '__main__':
